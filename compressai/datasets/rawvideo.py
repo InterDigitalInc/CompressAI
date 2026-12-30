@@ -198,19 +198,6 @@ def get_raw_video_file_info(filename: str) -> Dict[str, Any]:
     return outinfo
 
 
-def get_num_frms(file_size, width, height, video_format, dtype):
-    w_sub, h_sub = subsampling[video_format]
-    itemsize = np.array([0], dtype=dtype).itemsize
-
-    frame_size = (width * height) + 2 * (
-        round(width / w_sub) * round(height / h_sub)
-    ) * itemsize
-
-    total_num_frms = file_size // frame_size
-
-    return total_num_frms
-
-
 class RawVideoSequence(Sequence[np.ndarray]):
     """
     Generalized encapsulation of raw video buffer data that can hold RGB or
@@ -250,7 +237,7 @@ class RawVideoSequence(Sequence[np.ndarray]):
         )
         self.data = mmap.view(self.dtype)
 
-        self.total_frms = get_num_frms(mmap.size, width, height, format, value_type)
+        self.total_frms = len(self.data)
 
     @classmethod
     def new_like(
