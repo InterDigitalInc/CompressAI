@@ -27,13 +27,14 @@
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+import numpy as np
 import pytest
 import torch
 
 from PIL import Image
 from torchvision import transforms
 
-from compressai.datasets import ImageFolder
+from compressai.datasets import ImageFolder, RawVideoSequence
 
 
 def save_fake_image(filepath, size=(512, 512)):
@@ -86,3 +87,17 @@ class TestImageFolder:
         train_dataset = ImageFolder(tmpdir, split="train", transform=transform)
         assert isinstance(train_dataset[0], torch.Tensor)
         assert train_dataset[0].size() == (3, 128, 128)
+
+
+class TestRawVideoSequence:
+    @pytest.mark.parametrize("bitdepth,dtype", ((8, np.uint8), (10, np.uint16)))
+    @pytest.mark.parametrize("num_frames", (1, 4))
+    def test_total_frms(self, tmp_path, bitdepth, dtype, num_frames):
+        width, height = 16, 8
+        path = tmp_path / f"seq_{width}x{height}_30Hz_{bitdepth}bit_P420.yuv"
+        np.zeros(num_frames * width * height * 3 // 2, dtype=dtype).tofile(path)
+
+        seq = RawVideoSequence.from_file(str(path))
+
+        assert len(seq) == num_frames
+        assert seq.total_frms == num_frames
